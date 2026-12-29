@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>우린 아버지를 닮았네</title>
+<meta name="claude:search" content="청년부와 신입생이 서로를 알아가는 레크리에이션용 TMI 빙고 웹앱. 신입생은 4x4 빙고판에 이름을 채우고, 청년은 도장판에 도장을 모은다.">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff0f5;--card:#fff;--ink:#5b3a52;--line:#f5bcd3;--hit:#ffe08a;--red:#d6336c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#2b1b29;--card:#43293f;--ink:#ffeaf4;--line:#80506f;--hit:#7d5a12;--red:#ff9ec0;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#2b1b29;--card:#43293f;--ink:#ffeaf4;--line:#80506f;--hit:#7d5a12;--red:#ff9ec0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Gowun Dodum',sans-serif;word-break:keep-all}
+main{max-width:480px;margin:auto;padding:16px}
+h1,h2{font-family:Jua,sans-serif;font-weight:400;margin:8px 0}
+button,input,textarea{font:inherit;color:inherit;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px;min-width:0}
+button{cursor:pointer}
+.go{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:6px;margin:8px 0}.row>*{flex:1}
+.on{border-color:var(--ink);background:var(--hit)}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#grid button{aspect-ratio:3/4;padding:4px;font-size:clamp(11px,3vw,14px);display:flex;flex-direction:column;justify-content:space-between;align-items:center;overflow:hidden}
+#grid b{font:15px Jua,sans-serif;border-top:1px solid var(--line);width:100%;min-height:24px}
+#grid .done{background:var(--hit)}
+dialog{width:min(92vw,420px);border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:#0008}
+dialog input,textarea{width:100%}
+.person{background:var(--card);border-radius:12px;padding:12px;margin:8px 0}
+#yg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#yg button{aspect-ratio:1;padding:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;overflow:hidden}
+.stamp.on{color:var(--red);border:3px double var(--red);border-radius:8px;padding:2px 4px;font:14px Jua,sans-serif;transform:rotate(-6deg)}
+#intro{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#intro[hidden]{display:none}
+#intro h2{font-size:clamp(36px,11vw,56px);line-height:1.35;margin:0 0 40px}
+#intro button{font:28px Jua,sans-serif;background:var(--hit);border:3px solid var(--ink);border-radius:999px;padding:14px 48px;box-shadow:0 6px 0 var(--ink)}
+#intro button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+button,input,textarea{border-width:2px;border-radius:18px}
+#grid button,#yg button{border-radius:22px}
+#yg button>span{font:20px Jua,sans-serif}
+.stamp.on{width:66px;height:66px;flex:none;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;padding:6px;border:3px dashed var(--red);border-radius:50%;background:var(--card);box-shadow:0 0 0 4px var(--card),0 0 0 6px var(--red)}
+dialog{border-radius:28px}
+#intro h2::before{content:'🌷✨';display:block}
+.stamp{width:70%;max-width:84px;flex:none;transform:rotate(-8deg);animation:pop .3s ease-out}
+.stamp svg{display:block;width:100%}
+.pick svg{width:64px;height:64px}
+@keyframes pop{from{transform:scale(1.8) rotate(-8deg);opacity:0}}
+</style></head><body><div id="intro"><h2>‘우린!’<br>아버지를<br>닮았네!</h2><button onclick="document.getElementById('intro').hidden=true;document.querySelector('main').inert=false">고고링!</button></div><main inert>
+<h1>우린 아버지를 닮았네</h1>
+<div class="row"><button id="t0">신입생 빙고</button><button id="t1">청년 도장판</button><button id="t2">진행 안내</button></div>
+<div id="view"></div>
+</main><dialog id="dlg"></dialog>
+<script>
+const POOL=['이번 달에 영화관에 간 사람','게임을 좋아하는 사람','아침형 인간','요리를 자주 하는 사람','운동을 꾸준히 하는 사람','반려동물을 키우는 사람','악기를 다룰 줄 아는 사람','민트초코를 좋아하는 사람','해외여행을 다녀온 사람','MBTI가 I인 사람','MBTI가 E인 사람','운전면허가 있는 사람','형제자매가 셋 이상인 사람','아이돌을 좋아하는 사람','책을 최근에 읽은 사람','매운 음식을 잘 먹는 사람','커피를 매일 마시는 사람','혼밥을 즐기는 사람','노래방을 좋아하는 사람','왼손잡이인 사람','올해 새 취미가 생긴 사람','성경 1독을 해 본 사람','수련회에 3번 이상 간 사람','찬양팀을 해 본 사람'];
+const MIS=[
+{t:'사랑하고 축복합니다',d:'서로 안으며 한마디씩 해 주세요. 기존 청년이 먼저!'},
+{t:'네 이웃을 알라(그래야 챙겨주지;;)',d:'준비된 질문을 서로 주고받으며 공통점을 찾아요.'},
+{t:'좋은 사람 만나,, 행복해,,',d:'이 칸에 어울리는 청년을 추천해 주세요. 맞으면 그 사람 이름을 채워요.'}];
+const QS=['요즘 가장 재밌는 건 뭐예요?','쉬는 날엔 주로 뭐 해요?','최애 음식은?','좋아하는 찬양은?','올해 제일 감사했던 일은?','요즘 기도제목이 있다면?','어릴 때 꿈은?','가 보고 싶은 여행지는?'];
+const KEY='father-bingo-v2';
+let S={who:0,names:['성찬','지우','희성'],boards:[],pool:POOL,stamps:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+S.names=S.names.map((n,i)=>/^신입생 \d$/.test(n)?['성찬','지우','희성'][i]:n);
+let tab=0;
+const $=s=>document.querySelector(s),dlg=$('#dlg'),view=$('#view');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const newBoard=()=>shuffle(S.pool.slice(0,16)).map(q=>({q,n:''}));
+const sameSet=b=>b.map(c=>c.q).sort().join('|')==S.pool.slice(0,16).sort().join('|');
+const LINES=[];for(let i=0;i<4;i++)LINES.push([0,1,2,3].map(j=>i*4+j),[0,1,2,3].map(j=>j*4+i));LINES.push([0,5,10,15],[3,6,9,12]);
+function ask(html){dlg.innerHTML=html+'<div class="row"><button onclick="dlg.close()">닫기</button></div>';if(!dlg.open)dlg.showModal()}
+function render(){
+[0,1,2].forEach(i=>$('#t'+i).className=i==tab?'on':'');
+if(tab==0){
+ if(!S.boards[S.who]||!sameSet(S.boards[S.who]))S.boards[S.who]=newBoard();
+ const b=S.boards[S.who],n=LINES.filter(l=>l.every(i=>b[i].n)).length;
+ view.innerHTML='<div class="row">'+S.names.map((x,i)=>`<button class="${i==S.who?'on':''}" onclick="S.who=${i};save();render()">${esc(x)}</button>`).join('')+'</div>'+
+ `<h2>${n>=2?'빙고 두 줄 완성! 🎉':'완성한 줄 '+n+' / 2'}</h2><div id="grid">`+b.map((c,i)=>`<button class="${c.n?'done':''}" onclick="cell(${i})"><span>${esc(c.q)}</span><b>${esc(c.n)}</b></button>`).join('')+'</div>'+
+ '<div class="row"><button onclick="rename()">이름 바꾸기</button><button onclick="manito()">마니또 후보</button><button onclick="reset()">새 빙고판</button></div>';
+}else if(tab==1){
+ if(!S.yb)newStamps();
+ view.innerHTML='<p>미션을 함께 한 신입생의 칸을 눌러 도장을 찍어요. 한 줄이면 빙고!</p><div id="yg">'+S.yb.map((p,i)=>`<button onclick="stampCell(${i})"><span>${esc(S.names[p])}</span>${S.ys[i]?`<b class="stamp">${art(S.ys[i])}</b>`:''}</button>`).join('')+'</div>'+
+ (Y3.some(l=>l.every(i=>S.ys[i]))?'<h2>빙고 성공! 🎉</h2><div class="row"><button class="go" onclick="coupon()">'+(S.cp?'내 쿠폰 보기':'음료 쿠폰 뽑기')+'</button></div>':'')+
+ '<div class="row"><button onclick="rename()">신입생 이름 바꾸기</button><button onclick="askStamps()">새 도장판</button></div>';
+}else{
+ view.innerHTML='<h2>신입생 (4×4)</h2><ol><li>신입생이 순서대로 칸을 하나씩 말해요.</li><li>이미지만 보고 어울리는 청년을 지목해요. 맞으면 이름을 적어요.</li><li>틀리면 그 청년과 랜덤 미션을 해요.</li><li>미션을 함께 한 사람 이름을 칸에 적어요. ‘좋은 사람’ 미션은 추천에 성공한 사람 이름을 적어요.</li><li>2줄을 완성하면 레크 종료!</li></ol><h2>청년 (3×3)</h2><ol><li>미션을 하면 함께 한 신입생 칸에 도장을 찍어요.</li><li>빙고가 되면 1,000~3,000원 랜덤 쿠폰을 뽑아요.</li><li>신입생과 카페에 가서 마시고 사진을 첨부하면 지원해요.</li></ol><h2>빙고 문항 (한 줄에 하나, 위의 16개를 세 명이 똑같이 사용)</h2><textarea id="pool" rows="10">'+esc(S.pool.join('\n'))+'</textarea><div class="row"><button class="go" onclick="savePool()">문항 저장</button></div><p id="msg" role="status"></p>';
+}
+save();
+}
+const Y3=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const STAMPS=MIS.map(m=>m.t);
+if(S.ys)S.ys=S.ys.map(v=>STAMPS[['사랑·축복','이웃 알기','좋은 사람'].indexOf(v)]||v);
+const face=(x,y)=>`<g fill="#5b3a52"><circle cx="${x-11}" cy="${y}" r="3.5"/><circle cx="${x+11}" cy="${y}" r="3.5"/></g><path d="M${x-6} ${y+6}q6 7 12 0" fill="none" stroke="#5b3a52" stroke-width="3" stroke-linecap="round"/><g fill="#ff5c8a" opacity=".55"><ellipse cx="${x-19}" cy="${y+7}" rx="5" ry="3"/><ellipse cx="${x+19}" cy="${y+7}" rx="5" ry="3"/></g>`;
+const ART=[
+'<path d="M50 88C22 70 8 54 8 35C8 21 18 12 30 12c9 0 16 5 20 13c4-8 11-13 20-13c12 0 22 9 22 23c0 19-14 35-42 53z" fill="#ff9ebb" stroke="#d6336c" stroke-width="4" stroke-linejoin="round"/>'+face(50,42),
+'<path d="M50 12c24 0 42 14 42 34S74 80 50 80c-5 0-10-1-14-2L16 90l6-21C13 63 8 55 8 46c0-20 18-34 42-34z" fill="#a8e6cf" stroke="#2f9e77" stroke-width="4" stroke-linejoin="round"/>'+face(50,44),
+'<path d="M50 6l13 27l30 4l-22 21l6 30l-27-15l-27 15l6-30L7 37l30-4z" fill="#ffe066" stroke="#e8a100" stroke-width="5" stroke-linejoin="round"/>'+face(50,49)];
+const art=t=>{const k=STAMPS.indexOf(t);return k<0?'':`<svg viewBox="0 0 100 100" role="img" aria-label="${t} 도장">${ART[k]}</svg>`};
+function newStamps(){S.yb=shuffle([0,0,0,1,1,1,2,2,2]);S.ys=Array(9).fill('');S.cp=0}
+function askStamps(){ask('<h2>새 도장판을 만들까요?</h2><p>찍은 도장과 뽑은 쿠폰이 모두 지워져요.</p><div class="row"><button class="go" onclick="newStamps();dlg.close();render()">새로 만들기</button></div>')}
+function stampCell(i){ask(`<h2>${esc(S.names[S.yb[i]])}</h2><div class="row">`+STAMPS.map(t=>`<button class="pick" onclick="setStamp(${i},'${t}')">${art(t)}<br>${t}</button>`).join('')+'</div>'+(S.ys[i]?`<div class="row"><button onclick="setStamp(${i},'')">도장 지우기</button></div>`:''))}
+function setStamp(i,t){S.ys[i]=t;dlg.close();render()}
+function cell(i){
+ const c=S.boards[S.who][i];
+ ask(`<h2>${esc(c.q)}</h2><p>이미지대로 청년 한 명을 지목해 주세요.</p><div class="row"><button class="go" onclick="nameForm(${i},'맞혔어요! 누구였나요?')">맞아요</button><button onclick="mission(${i})">아니에요 (미션!)</button></div>`+(c.n?`<div class="row"><button onclick="S.boards[S.who][${i}].n='';dlg.close();render()">적은 이름 지우기</button></div>`:''));
+}
+function mission(i,prev){
+ const k=shuffle([0,1,2].filter(x=>x!==prev))[0],m=MIS[k];
+ let extra='',btn=`<button class="go" onclick="nameForm(${i},'미션을 함께 한 사람은?')">미션 완료</button>`;
+ if(k==1)extra='<ul>'+shuffle(QS).slice(0,3).map(q=>`<li>${q}</li>`).join('')+'</ul>';
+ if(k==2)btn=`<button class="go" onclick="nameForm(${i},'추천에 성공한 사람은?')">추천 성공</button><button onclick="mission(${i},2)">실패, 다시 돌리기</button>`;
+ ask(`<p>🎲 미션</p><h2>${m.t}</h2><p>${esc(S.boards[S.who][i].q)}</p><p>${m.d}</p>${extra}<div class="row">${btn}</div>`);
+}
+function coupon(){
+ if(S.cp)return ask(`<h2>${S.cp.toLocaleString()}원 쿠폰 ☕</h2><p>이 화면을 진행팀에게 보여 주세요.</p>`);
+ ask('<h2>카페 인증샷</h2><p>신입생과 카페에서 마신 사진을 첨부해 주세요.</p><input type="file" accept="image/*" aria-label="인증 사진" onchange="photo(this)"><img id="pv" alt="" style="max-width:100%;border-radius:12px"><div class="row"><button class="go" id="draw" disabled onclick="draw()">쿠폰 뽑기</button></div>');
+}
+function photo(e){const f=e.files[0];$('#draw').disabled=!f;$('#pv').src=f?URL.createObjectURL(f):''}
+function draw(){S.cp=shuffle([1000,1500,2000,2500,3000])[0];save();render();coupon()}
+function nameForm(i,title){
+ ask(`<h2>${title}</h2><input id="nm" aria-label="청년 이름" placeholder="청년 이름"><p id="err" role="alert"></p><div class="row"><button class="go" onclick="put(${i})">빙고판에 적기</button></div>`);
+}
+function put(i){
+ const v=$('#nm').value.trim(),b=S.boards[S.who];
+ if(!v)return $('#err').textContent='이름을 입력해 주세요.';
+ if(b.filter((c,j)=>j!=i&&c.n.replace(/\s/g,'')==v.replace(/\s/g,'')).length>=2)return $('#err').textContent='같은 이름은 두 번까지만 적을 수 있어요.';
+ b[i].n=v;dlg.close();render();
+}
+function rename(){ask('<h2>신입생 이름</h2>'+S.names.map((x,i)=>`<input class="nn" aria-label="신입생 ${i+1}" value="${esc(x)}">`).join('')+`<div class="row"><button class="go" onclick="S.names=[...document.querySelectorAll('.nn')].map((e,i)=>e.value.trim()||'신입생 '+(i+1));dlg.close();render()">이름 저장</button></div>`)}
+function manito(){const l=[...new Set((S.boards[S.who]||[]).map(c=>c.n).filter(Boolean))];ask(`<h2>${esc(S.names[S.who])}의 마니또 후보</h2><p>${l.length?l.map(esc).join(', '):'빙고판에 이름을 적으면 여기에 모여요.'}</p>`+(l.length?'<div class="row"><button class="go" onclick="pick()">한 명 뽑기</button></div><h2 id="pk"></h2>':''))}
+function pick(){$('#pk').textContent=shuffle(S.boards[S.who].map(c=>c.n).filter(Boolean))[0]}
+function reset(){ask(`<h2>새 빙고판을 만들까요?</h2><p>${esc(S.names[S.who])}의 지금 기록이 지워져요.</p><div class="row"><button class="go" onclick="S.boards[S.who]=newBoard();dlg.close();render()">새로 만들기</button></div>`)}
+function savePool(){const p=$('#pool').value.split('\n').map(s=>s.trim()).filter(Boolean);if(p.length<16)return $('#msg').textContent='문항이 16개 이상 필요해요.';S.pool=p;save();$('#msg').textContent='저장했어요. 위의 16개가 바뀌었다면 빙고판이 새로 만들어져요.'}
+[0,1,2].forEach(i=>$('#t'+i).onclick=()=>{tab=i;render()});
+render();
+</script></body></html>
